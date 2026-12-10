@@ -31,23 +31,27 @@ const ABOUT = {
   bio: [
     "I'm a graduate student studying robotics, with interests in motion planning, control, and autonomous systems. Replace this paragraph with a short introduction about who you are and what drives your work.",
     "Use a second paragraph for background: where you studied, what you've worked on, and what you're looking for next (internships, full-time roles, research collaborations, etc.).",
+    "Before coming to Michigan, I got studied mechanical engineering with a minor in computer science at the University of Illinois Urbana-Champaign (I-L-L!). After graduating, I moved to St. Joseph, MI to kickstart my career as an engineer in the Whirlpool Engineering Rotational Leadership Development (WERLD) Program. This 2-year program allowed to me to explore various areas of the company and begin building the foundations of my t-shape development through 3 rotations. More details about each rotation can be found on my LinkedIn above. Following my graduation from the program, I am in graduate school for a full calendar year before returning to Whirlpool to continue improving lives at home."
   ],
 
   // Short lists, grouped by category.
   skills: [
-    { group: "Languages",   items: ["Python", "C++", "JavaScript", "MATLAB"] },
+    { group: "Languages",   items: ["Python", "C++", "Kotlin", "Java", "TypeScript"] },
     { group: "Robotics",    items: ["Motion Planning", "Kinematics & Dynamics", "Control Systems", "ROS / ROS 2"] },
-    { group: "Tools",       items: ["Git", "Linux", "Gazebo", "SolidWorks"] },
+    { group: "Tools",       items: ["Git", "Creo", "", ""] },
   ],
 
   education: [
-    { degree: "M.S. Robotics", school: "Your University", dates: "2025 – 2027", note: "Relevant coursework: ROB 511" },
-    { degree: "B.S. Mechanical Engineering", school: "Your Undergraduate University", dates: "2021 – 2025", note: "" },
+    { degree: "M.S. Robotics", school: "University of Michigan", dates: "2026 – current", note: "Relevant coursework: Math for Robotics (ROB 501), Mobile Manipulation Systems (ROB 511), Robotics Systems Laboratory (ROB 550)" },
+    { degree: "B.S. Mechanical Engineering", school: "University of Illinois Urbana-Champaign", dates: "2020 – 2024", note: "Suspension lead & vehicle dynamics lead of Baja SAE team, undergraduate course assistant for Intro to CS II and Introdcutory Dynamics, vice president of Illini Swim Club, Triangle STEM Fraternity" },
   ],
 
   experience: [
-    { role: "Research Assistant", org: "Your Lab Name", dates: "2025 – Present", note: "One sentence on what you do there." },
-    { role: "Engineering Intern", org: "Company Name", dates: "Summer 2024", note: "One sentence on what you accomplished." },
+    { role: "Rotational Engineer", org: "Whirlpool", dates: "2024 – Present", note: "One sentence on what you do there." },
+    { role: "SWE Intern", org: "Amazon", dates: "Summer 2023", note: "One sentence on what you accomplished." },
+    { role: "Mechanical Intern", org: "General Motors", dates: "Summer 2022", note: "One sentence on what you accomplished." },
+    { role: "Engineering Intern", org: "ComEd", dates: "Summer 2021", note: "One sentence on what you accomplished." },
+    { role: "Grocery Stocker", org: "Jewel-Osco", dates: "Summer 2019 & 2020", note: "" },
   ],
 };
 
@@ -55,23 +59,37 @@ const PROJECTS = [
   {
     id: "path-planning",                       // short unique name, no spaces (used in the page link)
     title: "Graph Search Path Planning",
-    summary: "Implemented A*, BFS, DFS, and greedy best-first search for 2D robot navigation and compared their performance.",
+    summary: "Built a ROS-like publish/subscribe middleware from scratch and an A* path planner for 2D occupancy grid maps, powered by my own binary min-heap.",
     date: "Fall 2026",
-    tags: ["Planning", "JavaScript"],          // used for the filter buttons on the Projects page
+    tags: ["Planning", "Python"],              // used for the filter buttons on the Projects page
     featured: true,                            // true = also shown on the home page
     image: "",                                 // e.g. "images/astar.png"
     links: [
-      { label: "Code", url: "" },
+      { label: "Code", url: "https://github.com/Adam-Zuiker/ROB511_ROS-like_publish-subscribe/tree/main" },
       { label: "Demo", url: "" },
     ],
     // Detail page content. Each string is a paragraph; start one with "## " for a subheading.
     description: [
-      "Describe the problem you were solving and why it matters.",
-      "Explain your approach: algorithms, design decisions, and anything you're proud of.",
+      "Before a robot can do anything interesting, its programs need a way to talk to each other, and it needs a way to get from one place to another. This project covered both: a small ROS-like publish/subscribe system built from scratch (no ROS allowed), and an A* path planner that finds the shortest route across a 2D occupancy grid map.",
+      "This runtime became the foundation for every project after it. The same middleware carried my forward kinematics, inverse kinematics, and motion planning services, and the same A* planner later navigated a real MBot Omni robot.",
+      "## The Middleware",
+      "My runtime exposes a rosbridge-style gateway on a local TCP port, speaking newline-delimited JSON. Any outside client (the autograder, a test script, or a visualizer) can connect to publish and subscribe to topics and call services, just like with ROS.",
+      "Inside, a broker keeps track of topics, subscribers, services, and service calls that are still waiting for a reply. Each connection gets its own reader and writer threads with an outgoing message queue, so one slow client can never hold up the others. Each service runs on its own worker thread, and replies are matched back to their requests by ID, so many calls can be in flight at once.",
+      "## The Heap",
+      "A* needs a priority queue to decide which cell to explore next, and the assignment required building one by hand instead of using Python's built-in heapq. I implemented a binary min-heap stored as a flat list, writing the two core operations myself: sift up (move a new element up toward the root until its parent is smaller) and sift down (swap an element with its smaller child until neither child is smaller). Everything else is built from those two: heapify uses Floyd's bottom-up method to build a heap in O(n) time, and heap sort repeatedly pops the minimum for O(n log n) sorting.",
+      "Both are also exposed as their own services, /heapify and /heap_sort, so outside clients can call them directly.",
+      "## Maps",
+      "Maps arrive as occupancy grids published on the /map topic, where each cell holds a value from 0 to 100. A cell is free only when its value is between 0 and 49; occupied cells and unknown cells (marked as −1) are both treated as blocked. Each new map replaces the previous one. Converting between world coordinates and grid cells takes the map's origin and resolution into account, so the planner works on maps of any size, scale, or position, not just the one I made.",
+      "## The A* Planner",
+      "The /plan_path service takes a start and goal in world coordinates, converts them to grid cells, and runs A* over the current map. Moves are 4-connected (north, south, east, west) with a cost of one each, so Manhattan distance is the natural heuristic. It never overestimates the remaining cost, which guarantees A* returns a path with the minimum number of moves.",
+      "Each time the planner picks the next cell to expand, it orders the frontier by priority (cost so far plus the heuristic) using my own heap sort, as the assignment required. Because each entry is a priority paired with its cell coordinates, ties are broken by coordinates, which keeps the search deterministic. Instead of updating entries in place when a shorter route to a cell is found, the planner adds a new entry and skips the outdated one when it comes up later. Once the goal is reached, the path is rebuilt by following each cell's parent back to the start.",
+      "A successful plan returns the path as a sequence of cell-center poses and also publishes it on the /path topic. Failures, such as no map yet, a start or goal that is blocked or off the map, or an unreachable goal, return a clean failure instead of crashing or hanging.",
     ],
     highlights: [
-      "A concrete result, e.g. 'Found optimal paths 3× faster than BFS on large maps'",
-      "A technical detail worth calling out",
+      "ROS-like publish/subscribe middleware with topics, services, and a TCP/JSON gateway, built without ROS",
+      "Hand-written binary min-heap with O(n) heapify and O(n log n) heap sort",
+      "A* planner that returns guaranteed-shortest paths on any occupancy grid map, with any origin or resolution",
+      "Became the foundation for every later project, including navigating a real MBot Omni",
     ],
     gallery: [],                               // extra images, e.g. ["images/astar-1.png", "images/astar-2.png"]
     video: "",                                 // optional YouTube embed link, e.g. "https://www.youtube.com/embed/VIDEO_ID"
@@ -84,7 +102,7 @@ const PROJECTS = [
     tags: ["Control", "Simulation"],
     featured: true,
     image: "",
-    links: [{ label: "Code", url: "" }],
+    links: [{ label: "Code", url: "https://github.com/Adam-Zuiker/project2-pendularm" }],
     description: [
       "Describe the problem you were solving and why it matters.",
       "Explain your approach and what you learned.",
@@ -104,7 +122,7 @@ const PROJECTS = [
     tags: ["Kinematics", "Simulation"],
     featured: true,
     image: "",
-    links: [{ label: "Code", url: "" }],
+    links: [{ label: "Code", url: "https://github.com/Adam-Zuiker/project3-student-kit" }],
     description: [
       "To show off my forward kinematics engine, I've embedded a video of a dance I created for a URDF-defined robot using a finite state machine.",
       "## The Robot",
@@ -132,10 +150,10 @@ const PROJECTS = [
     tags: ["Kinematics", "Python"],
     featured: true,
     image: "",
-    links: [{ label: "Code", url: "" }],
+    links: [{ label: "Code", url: "https://github.com/Adam-Zuiker/project4-student-kit" }],
     description: [
       "Forward kinematics answers \"where is every part of my robot, given its joint angles?\" Inverse kinematics (IK) asks the opposite question: which joint angles put the end effector where I want it? For a general robot there is no closed-form answer, so I solved it iteratively, by gradient descent on the manipulator Jacobian.",
-      "I built three services on top of my forward kinematics runtime: one that returns the Jacobian of any chain of a loaded robot, one that takes a single step toward a target, and one that iterates those steps until the end effector reaches a target position (and, optionally, orientation). Everything is written in plain Python with no numpy or linear algebra library, so the Jacobian, the matrix math, and the linear solver are all my own.",
+      "I built three services on top of my forward kinematics runtime: one that returns the Jacobian of any chain of a robot, one that takes a single step toward a target, and one that iterates those steps until the end effector reaches a target position (and, optionally, orientation). Everything is written in plain Python with no numpy or linear algebra library, so the Jacobian, the matrix math, and the linear solver are all my own.",
       "## The Jacobian",
       "Given an end-effector link, I walk up the kinematic tree to the root to find the chain of joints that moves it. Running forward kinematics along that chain, I record each movable joint's frame just after its origin transform and before its motion. From those frames, each joint contributes one column of the Jacobian:",
       "Revolute joints: a linear part of z × (p_e − p_i) and an angular part of z, where z is the joint axis rotated into the root frame and normalized, p_e is the end-effector position, and p_i is the joint position.",
@@ -159,7 +177,7 @@ const PROJECTS = [
       "Works on any URDF robot: revolute, continuous, and prismatic joints, including non-unit prismatic axes",
     ],
     gallery: [],
-    video: "",
+    video: "videos/ROB511_FK_FSM_RX200.mov",
   },
   {
     id: "rrt-motion-planning",
@@ -169,7 +187,7 @@ const PROJECTS = [
     tags: ["Planning", "Python"],
     featured: true,
     image: "",
-    links: [{ label: "Code", url: "" }],
+    links: [{ label: "Code", url: "https://github.com/Adam-Zuiker/project5-student-kit" }],
     description: [
       "Graph search like A* works well when the space is small, like a robot base moving on a 2D grid. A robot arm is different: every joint adds a dimension to its configuration space, and a grid with 10 cells per dimension has 10 billion cells for a 7-joint arm on a planar base. Exhaustive search stops being an option.",
       "Sampling-based planners avoid this by growing a tree of collision-free configurations toward random samples instead of covering the whole space. I implemented RRT-Connect (Kuffner and LaValle, 2000) and used it for two planners: one for a point moving in a 2D world of circular obstacles, and one that plans in a robot's full configuration space, including every movable joint and, optionally, the robot's planar base.",
@@ -201,13 +219,12 @@ const PROJECTS = [
     tags: ["Hardware", "Kinematics", "Planning"],
     featured: true,
     image: "",
-    links: [{ label: "Code", url: "" }],
+    links: [{ label: "Arm Code", url: "https://github.com/Adam-Zuiker/project6-arm" }, {label: "MBot Code", url: "https://github.com/Adam-Zuiker/project6-omnibot"}],
     description: [
-      "Up to this point, everything I built ran in simulation. For this project I took two of those runtimes onto real robots: a Trossen/Interbotix RX200 robot arm, driven by my forward kinematics runtime and finite state machine, and an MBot Omni mobile robot, navigated by the A* planner and middleware from my first project.",
+      "Up to this point, everything I built ran in simulation. For this project I took two of those runtimes onto real robots: a Trossen RX200 robot arm, driven by my forward kinematics runtime and finite state machine, and an MBot Omni mobile robot, navigated by the A* planner and middleware from my first project.",
       "In both cases the connection to the robot runs as extra nodes on my own ROS-like middleware, and the graded runtime stays unchanged. Hardware support is opt-in.",
       "## The RX200 Arm",
       "The arm is driven by a lightweight course driver that speaks the DYNAMIXEL servo protocol directly over USB and connects to my runtime as an ordinary client, with no ROS required. My finite state machine publishes joint setpoints, my forward kinematics pipeline computes every link's pose, and a 3D viewer follows the real arm in real time. I wrote choreographies for it (a wave and a short dance) as state machines that always start and end in the arm's sleep pose.",
-      "Getting it running on a Mac took some debugging. macOS rejects the 1 Mbps serial rate through the usual interface, so I set it with a lower-level ioctl call. The harder bug was intermittent: the arm would lag, jump suddenly, or crash with a missing acknowledgment. On macOS, flushing the serial input also throws away output that hasn't been sent yet, which was silently cutting off goal messages. Waiting for output to finish before every flush fixed it: lost replies went from 77 out of 100 to 0 out of 100.",
       "I also built a network route for an arm plugged into a Linux machine running ROS 2, using rosbridge over WebSocket. Since a bug here moves a real arm, it's built to fail safe: commands are off by default, every value is clamped to the URDF's joint limits, nothing is sent if the latest joint state is more than a second old, and disabling commands holds the arm at its measured pose.",
       "## The MBot Omni",
       "For the mobile robot, I wrote a navigator node that talks to the MBot over its WebSocket bridge, reading its SLAM pose and map and sending it paths to follow. Turning a real SLAM map into something my planner can use takes four steps: convert SLAM's log-odds values into occupancy (treating unknown space as blocked), inflate obstacles by the robot's 0.18 m radius so planning for a point is safe for the whole robot, find a way out if the robot is already inside that safety band, and finally shortcut the planned path down to its visible corners so the controller gets a handful of waypoints instead of a 5 cm staircase.",
@@ -215,7 +232,6 @@ const PROJECTS = [
       "## Debugging From Traces",
       "Early runs on the real robot would stall at corners for 8 to 20 seconds. To figure out why, I recorded every navigation run to a trace file (waypoints sent, the robot's pose at 5 Hz, and every state change) and wrote a tool to analyze them. The traces showed the robot's controller wouldn't leave a waypoint until its heading was within about 35 to 45 degrees of that waypoint's target heading, while its heading slowly drifted clockwise as it drove, so it hovered at corners indefinitely.",
       "My fix was a waypoint supervisor: as soon as the robot comes within 10 cm of a waypoint, the navigator re-sends the rest of the route without that waypoint, with the target heading set to whatever the robot's current heading is. If the robot stays inside a 10 cm circle for 3 seconds it re-sends anyway, and after three re-sends with no progress it stops and reports a failure. I also tried only re-sending when the heading drifted more than 20 degrees, but that made navigation worse. With the supervisor in place, the robot reaches goals across the room within a few centimeters in about 5 seconds, with paths planned in under 0.15 seconds.",
-      "To test all of this without the robot, I also used a simulated MBot bridge that serves a small room as its map and can imitate the real controller's heading gate and drift.",
     ],
     highlights: [
       "Ran my own forward kinematics runtime and state machine on a real RX200 arm, with a live 3D viewer following it",
