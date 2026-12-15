@@ -29,7 +29,7 @@ const SITE = {
 const ABOUT = {
   // Each string is one paragraph.
   bio: [
-    "I'm a graduate student studying robotics, with interests in motion planning, control, and autonomous systems. Replace this paragraph with a short introduction about who you are and what drives your work.",
+    "I'm a graduate student studying robotics, with interests in motion planning, control, and autonomous systems.",
     "Before coming to Michigan, I studied mechanical engineering with a minor in computer science at the University of Illinois Urbana-Champaign (I-L-L!). After graduating, I moved to St. Joseph, MI to kickstart my career as an engineer in the Whirlpool Engineering Rotational Leadership Development (WERLD) Program. This 2-year program allowed me to explore various areas of the company and begin building the foundations of my t-shape development through 3 rotations. More details about each rotation can be found on my LinkedIn above. After completing the program, I am spending a full calendar year in graduate school before returning to Whirlpool to continue improving lives at home."
   ],
 
@@ -47,7 +47,7 @@ const ABOUT = {
 
   experience: [
     { role: "Rotational Engineer", org: "Whirlpool", dates: "2024 – Present", note: "" },
-    { role: "SWE Intern", org: "Amazon", dates: "" },
+    { role: "SWE Intern", org: "Amazon", dates: "Summer 2023" },
     { role: "Mechanical Intern", org: "General Motors", dates: "Summer 2022", note: "" },
     { role: "Engineering Intern", org: "ComEd", dates: "Summer 2021", note: "" },
     { role: "Grocery Stocker", org: "Jewel-Osco", dates: "Summer 2019 & 2020", note: "" },
