@@ -6,6 +6,12 @@ const esc = (s = "") =>
 
 const $ = (sel) => document.querySelector(sel);
 const visibleLinks = (links = []) => links.filter((l) => l.url);
+// A project's `video` may be one path/URL, or a list of paths/URLs and
+// { src, caption } objects. Always returns a list of { src, caption }.
+const videoList = (v) =>
+  (Array.isArray(v) ? v : [v])
+    .map((x) => (typeof x === "string" ? { src: x } : x || {}))
+    .filter((x) => x.src);
 const initials = (name) => name.split(/\s+/).map((w) => w[0]).join("").slice(0, 2).toUpperCase();
 
 function renderLayout(page) {
@@ -63,6 +69,40 @@ function timeline(items, titleKey, orgKey) {
 }
 
 /* ---------- About (home) page ---------- */
+/* ---------- Vision section (home page) ---------- */
+// Returns "" (no section) until content.js's VISION has some text in it.
+function renderVision() {
+  if (typeof VISION === "undefined") return "";
+  const paras = (VISION.intro || []).filter((s) => s && s.trim());
+  const pillars = (VISION.pillars || []).filter((c) => c && (c.title || c.text));
+  if (!VISION.heading && !paras.length && !pillars.length && !VISION.closing) return "";
+
+  const projectLink = (id) => {
+    const p = PROJECTS.find((x) => x.id === id);
+    return p ? `<a href="project.html?id=${encodeURIComponent(p.id)}">${esc(p.title)}</a>` : "";
+  };
+
+  return `
+    <section class="vision">
+      <div class="container">
+        ${VISION.eyebrow ? `<div class="eyebrow">${esc(VISION.eyebrow)}</div>` : ""}
+        ${VISION.heading ? `<h2>${esc(VISION.heading)}</h2>` : ""}
+        <div class="vision-intro">
+          ${paras.map((d) => d.startsWith("## ") ? `<h3>${esc(d.slice(3))}</h3>` : `<p>${esc(d)}</p>`).join("")}
+        </div>
+        ${pillars.length ? `<div class="vision-pillars">${pillars.map((c) => {
+          const links = (c.projects || []).map(projectLink).filter(Boolean);
+          return `<div class="vision-pillar">
+            ${c.title ? `<h3>${esc(c.title)}</h3>` : ""}
+            ${c.text ? `<p>${esc(c.text)}</p>` : ""}
+            ${links.length ? `<div class="vision-built muted">Built in: ${links.join(", ")}</div>` : ""}
+          </div>`;
+        }).join("")}</div>` : ""}
+        ${VISION.closing ? `<p class="vision-closing">${esc(VISION.closing)}</p>` : ""}
+      </div>
+    </section>`;
+}
+
 function renderAbout() {
   document.title = `${SITE.name} — ${SITE.title}`;
   const photo = SITE.photo
@@ -85,6 +125,8 @@ function renderAbout() {
         ${photo}
       </div>
     </section>
+
+    ${renderVision()}
 
     <section>
       <div class="container about-grid">
@@ -182,11 +224,11 @@ function renderProject() {
           ${p.highlights && p.highlights.length ? `
             <h2>Highlights</h2>
             <ul class="highlights">${p.highlights.map((h) => `<li>${esc(h)}</li>`).join("")}</ul>` : ""}
-          ${p.video ? `<div class="video">${
-            /\.(mp4|webm|mov)$/i.test(p.video)
-              ? `<video src="${esc(p.video)}" controls playsinline></video>`
-              : `<iframe src="${esc(p.video)}" allowfullscreen title="${esc(p.title)} video"></iframe>`
-          }</div>` : ""}
+          ${videoList(p.video).map((v) => `<figure class="video-block"><div class="video">${
+            /\.(mp4|webm|mov)$/i.test(v.src)
+              ? `<video src="${esc(v.src)}" controls playsinline preload="metadata"></video>`
+              : `<iframe src="${esc(v.src)}" allowfullscreen title="${esc(v.caption || p.title + " video")}"></iframe>`
+          }</div>${v.caption ? `<figcaption class="muted">${esc(v.caption)}</figcaption>` : ""}</figure>`).join("")}
           ${p.gallery && p.gallery.length ? `
             <div class="gallery">${p.gallery.map((g) => `<img src="${esc(g)}" alt="${esc(p.title)}" loading="lazy">`).join("")}</div>` : ""}
         </div>
